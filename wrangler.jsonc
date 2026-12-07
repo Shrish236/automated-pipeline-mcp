@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sitestack-pipeline",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [{ "name": "PIPELINE", "class_name": "PipelineObject" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PipelineObject"] }],
+  // Every 5 minutes. The Free plan allows 5 cron triggers per account.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    // Safe default: log what would fire and send nothing. Set to "false" only after the go-live
+    // steps in the README.
+    "DRY_RUN": "true"
+  },
+  "observability": { "enabled": true }
+}

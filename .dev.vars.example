@@ -1,0 +1,13 @@
+# Names only. For local development copy this to .dev.vars (git-ignored) and fill in real values.
+# In production these are Worker secrets: `npx wrangler secret put NAME` (see README).
+JIRA_EMAIL=
+JIRA_API_TOKEN=
+MCP_AUTH_SECRET=
+ROUTINE_IMPLEMENT_URL=
+ROUTINE_IMPLEMENT_TOKEN=
+ROUTINE_CODE_REVIEW_URL=
+ROUTINE_CODE_REVIEW_TOKEN=
+ROUTINE_VERIFICATION_URL=
+ROUTINE_VERIFICATION_TOKEN=
+ROUTINE_MERGE_CHECK_URL=
+ROUTINE_MERGE_CHECK_TOKEN=
