@@ -1,0 +1,16 @@
+# HTTPS with an automatic Let's Encrypt certificate for $DOMAIN. Only the two paths the service
+# uses are forwarded; everything else is a 404 before it reaches the app. No access log is
+# enabled, so request lines are not written anywhere.
+{$DOMAIN} {
+	handle /mcp* {
+		reverse_proxy pipeline:8080 {
+			flush_interval -1
+		}
+	}
+	handle /health {
+		reverse_proxy pipeline:8080
+	}
+	handle {
+		respond "not found" 404
+	}
+}
