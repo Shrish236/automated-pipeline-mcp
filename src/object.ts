@@ -8,8 +8,8 @@ import { makeLogger } from "./log";
 import { PipelineCore, PipelineError } from "./pipeline";
 import { SqlStore } from "./store";
 
-// Cron runs every 5 minutes, so three missed runs plus a minute means something is wrong.
-const STALE_AFTER_MS = 3 * 5 * 60_000 + 60_000;
+// Cron runs every 2 minutes, so three missed runs plus a minute means something is wrong.
+const STALE_AFTER_MS = 3 * 2 * 60_000 + 60_000;
 
 export type Reply<T> = { ok: true; value: T } | { ok: false; error: string };
 

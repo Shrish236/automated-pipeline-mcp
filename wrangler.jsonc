@@ -8,12 +8,12 @@
     "bindings": [{ "name": "PIPELINE", "class_name": "PipelineObject" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PipelineObject"] }],
-  // Every 5 minutes. The Free plan allows 5 cron triggers per account.
-  "triggers": { "crons": ["*/5 * * * *"] },
+  // Every 2 minutes. The Free plan allows 5 cron triggers per account.
+  "triggers": { "crons": ["*/2 * * * *"] },
   "vars": {
     // Safe default: log what would fire and send nothing. Set to "false" only after the go-live
     // steps in the README.
-    "DRY_RUN": "true"
+    "DRY_RUN": "false"
   },
   "observability": { "enabled": true }
 }

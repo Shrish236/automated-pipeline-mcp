@@ -158,7 +158,7 @@ async function stopWorker() {
 }
 
 const poll = async () => {
-  const r = await fetch(`${BASE}/__scheduled?cron=*/5+*+*+*+*`);
+  const r = await fetch(`${BASE}/__scheduled?cron=*/2+*+*+*+*`);
   await r.text();
   await sleep(300);
 };

@@ -4,7 +4,7 @@ Replaces the Jira automation that starts the four SiteStack Claude Code routines
 MCP server so Claude can start them on demand. It runs as a Cloudflare Worker on the free plan:
 no server to look after, HTTPS included.
 
-- **Poller**: a cron trigger every 5 minutes finds the tickets in the open sprint, works out when
+- **Poller**: a cron trigger every 2 minutes finds the tickets in the open sprint, works out when
   each entered its current status, and fires the matching routine once per entry into that status.
 - **MCP server** (Streamable HTTP at `/mcp`, bearer-secret auth): `fire_routine`,
   `pipeline_status`, `pause_poller`.
@@ -58,7 +58,7 @@ the Worker's configuration.
 Every request except `GET /health` needs `Authorization: Bearer <MCP_AUTH_SECRET>`.
 
 Other endpoints: `GET /health` (open; poller state only, 503 if the poller has not completed a poll
-for about 16 minutes or the configuration is invalid) and `POST /admin/baseline` (see "Going live").
+for about 7 minutes or the configuration is invalid) and `POST /admin/baseline` (see "Going live").
 
 ## Configuration
 
