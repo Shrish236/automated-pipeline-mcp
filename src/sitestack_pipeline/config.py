@@ -125,7 +125,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         dry_run=dry_run,
         db_path=get("PIPELINE_DB_PATH") or "data/pipeline.sqlite3",
         poll_interval_seconds=_parse_int(
-            "POLL_INTERVAL_SECONDS", get("POLL_INTERVAL_SECONDS") or "300", 60
+            "POLL_INTERVAL_SECONDS", get("POLL_INTERVAL_SECONDS") or "300", 10
         ),
         skip_labels=_csv(get("SKIP_LABELS")) or frozenset(DEFAULT_SKIP_LABELS),
         skip_types=_csv(get("SKIP_TYPES")) or frozenset(DEFAULT_SKIP_TYPES),

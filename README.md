@@ -68,7 +68,7 @@ Copy `.env.example` to `.env` (`chmod 600`) on the server.
 | `MCP_AUTH_SECRET` | yes | at least 32 characters; `openssl rand -hex 32` |
 | `ROUTINE_<STAGE>_URL`, `ROUTINE_<STAGE>_TOKEN` | when `DRY_RUN=false` | `<STAGE>` is `IMPLEMENT`, `CODE_REVIEW`, `VERIFICATION`, `MERGE_CHECK`. The URL is the routine's fire URL (`https://api.anthropic.com/v1/claude_code/routines/<id>/fire`); the token is shown once when you create the routine's API trigger. |
 | `DOMAIN` | for compose | hostname Caddy gets a certificate for |
-| `POLL_INTERVAL_SECONDS` | no, default 300 | minimum 60 |
+| `POLL_INTERVAL_SECONDS` | no, default 300 | minimum 10 |
 | `SKIP_LABELS`, `SKIP_TYPES` | no | comma separated, case-insensitive |
 | `PIPELINE_DB_PATH` | no | SQLite file; `/data/pipeline.sqlite3` in the container |
 | `LOG_LEVEL` | no | default `INFO` |
@@ -85,6 +85,20 @@ curl -s http://127.0.0.1:8080/health
 
 Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy src && uv run pytest`.
 The tests mock Jira and the routine endpoints and block real network access.
+
+### End-to-end test (local, about 4 minutes)
+
+```bash
+uv run python e2e/run_e2e.py
+```
+
+Starts the real server as a subprocess with a 10-second poll interval, against a fake Jira and fake
+routine endpoints served over HTTPS on 127.0.0.1 (throwaway certificate, trusted only by the
+child process, proxy bypassed). A real MCP client drives the tools. It checks dry run, the switch
+to live firing, the 3-per-poll cap, per-status routing, the exact request body and bearer tokens,
+re-fire on a new status entry, the retry limit, every MCP tool and refusal, pause and resume, auth,
+restart safety, the `baseline` command, and that no secret reaches the log. No real routine can be
+reached: the only routine URLs it knows are the fakes. Exit code is 1 if any check fails.
 
 ## Going live (do these in order)
 
