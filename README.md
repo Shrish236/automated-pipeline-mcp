@@ -133,13 +133,17 @@ HTTPS. It runs on its own VM in its own Oracle account, apart from the app envir
    long term: any domain you own (about USD 10 a year) with an A record to the reserved IP.
    Alternative: Tailscale Funnel gives a public `*.ts.net` HTTPS name with no open ports, but then
    Caddy is replaced by Funnel and you depend on Tailscale.
-6. **Deploy.**
+6. **Deploy.** SSH in (log out and in once after cloud-init, so the `docker` group applies).
    ```bash
    git clone https://github.com/Shrish236/automated-pipeline-mcp && cd automated-pipeline-mcp
-   cp .env.example .env && chmod 600 .env && nano .env
+   deploy/configure.sh                 # prompts for hostname, Jira email and token; writes .env (mode 600)
    docker compose up -d --build
-   curl -s https://$DOMAIN/health
+   deploy/verify.sh <your hostname>    # health, 404, 401 and redirect checks over the public URL
    ```
+   If the repo is private, clone with a read-only deploy key or a fine-grained token. The first
+   start requests the certificate and can take a minute; it needs DNS pointing at the VM and ports
+   80 and 443 open. If `verify.sh` fails on HTTPS, `docker compose logs caddy` says why. The stack
+   starts in dry run.
 7. **Update.** `git pull && docker compose up -d --build`. The SQLite record lives in the
    `pipeline_data` volume and survives rebuilds. Back it up occasionally; losing it makes the
    poller treat every in-flight ticket as new (run `baseline` again before re-enabling).
@@ -165,5 +169,9 @@ Claude Code CLI instead:
   its shape may change. There is no idempotency key, hence the no-retry rule for ambiguous failures.
 - Single process, single SQLite file. Do not run two copies against the same Jira and routines.
 - Pinned to `mcp<2`. The 2.x SDK renamed `FastMCP`; moving to it is a separate change.
-- Not yet exercised against live Jira, a live routine, a real Docker build, Caddy certificate
-  issuance or the Claude connector UI. Unit tests, lint, types and a real-process smoke test pass.
+- Tested: unit tests, a local end-to-end run (`e2e/run_e2e.py`), the real Docker image, and the
+  full compose stack with Caddy (HTTPS routing, 401 and 404 behaviour, non-root user, state kept
+  across a rebuild), all on x86-64. The changelog and search response shapes were checked against
+  the real SS Jira project.
+- Not yet exercised: a real routine fire, Let's Encrypt issuance, `deploy/cloud-init.yaml`, an
+  arm64 build, the Oracle firewall setup and the Claude connector screen.
