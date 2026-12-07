@@ -117,23 +117,35 @@ reached: the only routine URLs it knows are the fakes. Exit code is 1 if any che
 The routines run in Anthropic's cloud, so this service only needs to be always on and reachable over
 HTTPS. It runs on its own VM in its own Oracle account, apart from the app environment.
 
-1. **Instance.** Ubuntu 24.04, shape `VM.Standard.E2.1.Micro` (AMD, 1 GB; easy to get) or
-   `VM.Standard.A1.Flex` with 1 OCPU and 6 GB (Arm; capacity is often unavailable). The images are
-   multi-arch, so either works. Paste `deploy/cloud-init.yaml` into the instance's cloud-init
-   field.
+1. **Instance.** Ubuntu 24.04, shape `VM.Standard.E2.1.Micro` (AMD, 1/8 OCPU, 1 GB). Two of these
+   are free and are separate from the Arm allowance. Do not use `VM.Standard.A1.Flex` if the app
+   environment already uses the Arm allowance: since June 2026 the whole free Arm pool is 2 OCPUs
+   and 12 GB. The images are multi-arch, so either works. Paste `deploy/cloud-init.yaml` into the
+   instance's cloud-init field.
 2. **Reserved public IP.** Attach one, so the DNS name never changes.
 3. **VCN security list.** Ingress TCP 22 (limit it to your own IP), TCP 80 and TCP 443 (and UDP 443
    if you want HTTP/3). Port 80 is needed for the certificate challenge.
-4. **Stay on the free tier without being reclaimed.** Oracle can reclaim Always Free instances that
-   sit idle for 7 days, and a poller looks idle. Upgrade that account to **Pay As You Go**: the
-   Always Free resources stay free and are not reclaimed. Add a budget alert at USD 1.
-5. **Hostname without buying a domain.** Let's Encrypt needs a name. Free option: create a
+4. **Idle reclamation (a real risk, not solved).** Oracle may reclaim an Always Free instance
+   that, over 7 days, has 95th-percentile CPU below 20% and network below 20% (and memory below 20%
+   on Arm shapes). A poller looks idle. Oracle's
+   [Always Free page](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm) lists no
+   exemption for Pay As You Go; user reports say Oracle's warning emails offered conversion, which
+   is unconfirmed. Ask Oracle Support to confirm for your account type, and keep the reply. Until
+   then, point an external uptime monitor at `/health` so a reclaim is noticed quickly. Nothing is
+   lost: after a rebuild, run `baseline` before going live again. Add a budget alert at USD 1.
+5. **Share an account with the app environment?** Compute fits (the micro is outside the Arm
+   pool), but block storage does not by default: all boot and block volumes in a tenancy share
+   200 GB, and a boot volume is at least 47 GB. An app VM with a 50 GB boot and a 150 GB data volume
+   already uses all 200 GB, so a second VM's boot volume is billed. Either shrink the data volume,
+   or use a separate account. Keep this VM behind its own network security group, so ports 80 and
+   443 are opened for this VM only.
+6. **Hostname without buying a domain.** Let's Encrypt needs a name. Free option: create a
    subdomain at [duckdns.org](https://www.duckdns.org), set its IP to the reserved IP once (no token
    is needed on the VM because the IP never changes), and set `DOMAIN=<name>.duckdns.org`. Better
    long term: any domain you own (about USD 10 a year) with an A record to the reserved IP.
    Alternative: Tailscale Funnel gives a public `*.ts.net` HTTPS name with no open ports, but then
    Caddy is replaced by Funnel and you depend on Tailscale.
-6. **Deploy.** SSH in (log out and in once after cloud-init, so the `docker` group applies).
+7. **Deploy.** SSH in (log out and in once after cloud-init, so the `docker` group applies).
    ```bash
    git clone https://github.com/Shrish236/automated-pipeline-mcp && cd automated-pipeline-mcp
    deploy/configure.sh                 # prompts for hostname, Jira email and token; writes .env (mode 600)
@@ -144,10 +156,10 @@ HTTPS. It runs on its own VM in its own Oracle account, apart from the app envir
    start requests the certificate and can take a minute; it needs DNS pointing at the VM and ports
    80 and 443 open. If `verify.sh` fails on HTTPS, `docker compose logs caddy` says why. The stack
    starts in dry run.
-7. **Update.** `git pull && docker compose up -d --build`. The SQLite record lives in the
+8. **Update.** `git pull && docker compose up -d --build`. The SQLite record lives in the
    `pipeline_data` volume and survives rebuilds. Back it up occasionally; losing it makes the
    poller treat every in-flight ticket as new (run `baseline` again before re-enabling).
-8. **Watch it.** `/health` returns 503 if the poller has died or has not completed a poll for
+9. **Watch it.** `/health` returns 503 if the poller has died or has not completed a poll for
    three intervals. Point a free external uptime monitor at `https://$DOMAIN/health`.
 
 ## Add it to Claude as a custom connector
